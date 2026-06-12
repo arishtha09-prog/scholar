@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scholar — Student Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#0e0f14; --bg2:#13141a; --surface:#1a1c24; --surface2:#21232e; --surface3:#282b38;
+      --border:rgba(255,255,255,0.07); --border-md:rgba(255,255,255,0.13); --border-hi:rgba(255,255,255,0.22);
+      --text:#e8eaf0; --text-muted:#8b90a8; --text-faint:#4a4f66;
+      --accent:#7c6af5; --accent-light:#a99bff; --accent-glow:rgba(124,106,245,0.25);
+      --cyan:#3ec9d6; --cyan-dim:rgba(62,201,214,0.15);
+      --green:#4fc98e; --green-dim:rgba(79,201,142,0.15);
+      --amber:#f5a623; --amber-dim:rgba(245,166,35,0.15);
+      --red:#f05c6e; --red-dim:rgba(240,92,110,0.15);
+      --blue:#4a9eff; --blue-dim:rgba(74,158,255,0.15);
+      --pink:#e870a8; --pink-dim:rgba(232,112,168,0.15);
+      --radius:12px; --radius-sm:7px; --radius-pill:999px;
+      --mono:'JetBrains Mono',monospace;
+    }
+    body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+    .shell { display:flex; min-height:100vh; }
+
+    /* ── SIDEBAR ── */
+    .sidebar { width:220px; flex-shrink:0; background:var(--bg2); border-right:1px solid var(--border); padding:20px 0; display:flex; flex-direction:column; position:sticky; top:0; height:100vh; overflow-y:auto; }
+    .brand { display:flex; align-items:center; gap:9px; padding:0 18px 20px; border-bottom:1px solid var(--border); margin-bottom:10px; }
+    .brand-icon { width:30px; height:30px; background:linear-gradient(135deg,var(--accent),var(--cyan)); border-radius:8px; display:flex; align-items:center; justify-content:center; }
+    .brand-icon svg { width:16px; height:16px; stroke:#fff; fill:none; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
+    .brand-name { font-size:16px; font-weight:700; letter-spacing:-.3px; }
+    .brand-sub { font-size:10px; color:var(--text-faint); font-family:var(--mono); }
+    .nav-section { padding:0 10px; margin-bottom:6px; }
+    .nav-label { font-size:10px; font-weight:600; color:var(--text-faint); text-transform:uppercase; letter-spacing:.1em; padding:8px 8px 4px; }
+    .nav-btn { display:flex; align-items:center; gap:9px; width:100%; padding:8px 10px; border:none; background:transparent; cursor:pointer; border-radius:var(--radius-sm); color:var(--text-muted); font-size:13px; font-weight:500; font-family:'Inter',sans-serif; transition:background .12s,color .12s; text-align:left; }
+    .nav-btn svg { width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+    .nav-btn:hover { background:var(--surface2); color:var(--text); }
+    .nav-btn.active { background:var(--surface2); color:var(--accent-light); }
+    .nav-btn .badge { margin-left:auto; font-size:10px; font-weight:700; background:var(--accent); color:#fff; padding:1px 6px; border-radius:var(--radius-pill); font-family:var(--mono); }
+    .sidebar-bottom { margin-top:auto; padding:16px 18px 0; border-top:1px solid var(--border); }
+    .focus-mini { background:var(--surface); border-radius:var(--radius-sm); padding:10px 12px; display:flex; align-items:center; gap:10px; }
+    .focus-mini-time { font-family:var(--mono); font-size:20px; font-weight:500; color:var(--accent-light); }
+    .focus-mini-label { font-size:10px; color:var(--text-faint); }
+    .focus-mini-btn { margin-left:auto; border:none; background:var(--accent); color:#fff; border-radius:50%; width:26px; height:26px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:opacity .15s; }
+    .focus-mini-btn:hover { opacity:.8; }
+    .focus-mini-btn svg { width:10px; height:10px; stroke:#fff; fill:none; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
+
+    /* ── MAIN ── */
+    .main { flex:1; padding:28px 32px 60px; min-width:0; }
+    .page { display:none; } .page.active { display:block; }
+
+    /* ── SHARED ── */
+    .page-header { margin-bottom:24px; }
+    .page-header h2 { font-size:22px; font-weight:700; letter-spacing:-.4px; margin-bottom:4px; }
+    .page-header p { font-size:13px; color:var(--text-muted); }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:14px; }
+    .card-title { font-size:12px; font-weight:700; color:var(--text-faint); text-transform:uppercase; letter-spacing:.09em; margin-bottom:12px; }
+    input[type="text"],input[type="date"],input[type="number"],select,textarea { background:var(--surface2); border:1px solid var(--border-md); border-radius:var(--radius-sm); color:var(--text); font-family:'Inter',sans-serif; font-size:14px; outline:none; transition:border-color .15s,box-shadow .15s; }
+    input[type="text"],input[type="date"],input[type="number"],select { height:38px; padding:0 11px; }
+    input::placeholder,textarea::placeholder { color:var(--text-faint); }
+    input:focus,select:focus,textarea:focus { border-color:var(--accent); box-shadow:0 0 0 2.5px var(--accent-glow); }
+    input[type="date"] { color-scheme:dark; cursor:pointer; }
+    select { cursor:pointer; appearance:none; }
+    .btn { height:38px; padding:0 16px; border:none; border-radius:var(--radius-sm); font-family:'Inter',sans-serif; font-size:13px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; transition:opacity .12s; }
+    .btn svg { width:13px; height:13px; stroke:currentColor; fill:none; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
+    .btn-primary { background:var(--accent); color:#fff; } .btn-primary:hover { opacity:.85; }
+    .btn-ghost { background:transparent; color:var(--text-muted); border:1px solid var(--border-md); } .btn-ghost:hover { background:var(--surface2); color:var(--text); }
+    .btn-danger { background:transparent; color:var(--red); border:1px solid rgba(240,92,110,.3); } .btn-danger:hover { background:var(--red-dim); }
+    .icon-btn { background:transparent; border:none; cursor:pointer; padding:4px; border-radius:var(--radius-sm); color:var(--text-faint); display:flex; align-items:center; transition:color .12s,background .12s; }
+    .icon-btn:hover { color:var(--text); background:var(--surface3); }
+    .icon-btn.del:hover { color:var(--red); }
+    .icon-btn svg { width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+    .empty { text-align:center; padding:3rem 0; color:var(--text-faint); font-size:13px; }
+    .empty svg { width:36px; height:36px; stroke:var(--text-faint); fill:none; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; opacity:.25; display:block; margin:0 auto 10px; }
+    ::-webkit-scrollbar { width:6px; } ::-webkit-scrollbar-track { background:transparent; } ::-webkit-scrollbar-thumb { background:var(--surface3); border-radius:3px; }
+
+    /* ── STATS ── */
+    .stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:20px; }
+    .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; }
+    .stat-card-label { font-size:11px; font-weight:600; color:var(--text-faint); text-transform:uppercase; letter-spacing:.08em; margin-bottom:6px; }
+    .stat-card-val { font-size:28px; font-weight:700; letter-spacing:-1.5px; font-family:var(--mono); }
+    .c-accent{color:var(--accent-light);} .c-green{color:var(--green);} .c-amber{color:var(--amber);} .c-red{color:var(--red);}
+    .progress-wrap { margin-bottom:18px; }
+    .progress-label { display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted); margin-bottom:6px; font-weight:600; }
+    .progress-bar { height:5px; background:var(--surface3); border-radius:var(--radius-pill); overflow:hidden; }
+    .progress-fill { height:100%; background:linear-gradient(90deg,var(--accent),var(--cyan)); border-radius:var(--radius-pill); transition:width .4s ease; }
+
+    /* ── TASKS ── */
+    .add-form { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px; margin-bottom:14px; }
+    .add-row { display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap; } .add-row:last-child { margin-bottom:0; }
+    .flex1 { flex:1; min-width:160px; }
+    .filter-row { display:flex; gap:5px; margin-bottom:16px; flex-wrap:wrap; }
+    .filter-btn { border:1px solid var(--border-md); background:transparent; color:var(--text-muted); border-radius:var(--radius-pill); padding:4px 13px; font-size:12px; font-weight:600; font-family:'Inter',sans-serif; cursor:pointer; transition:all .12s; }
+    .filter-btn.active { background:var(--surface2); color:var(--accent-light); border-color:var(--accent); }
+    .filter-btn:hover:not(.active) { color:var(--text); border-color:var(--border-hi); }
+    .section-label { font-size:10px; font-weight:700; color:var(--text-faint); text-transform:uppercase; letter-spacing:.1em; margin:14px 0 7px; font-family:var(--mono); }
+    .task-list { display:flex; flex-direction:column; gap:6px; }
+    .task-item { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:11px 13px; transition:border-color .12s; animation:slideIn .15s ease; }
+    @keyframes slideIn { from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:translateY(0)} }
+    .task-item:hover { border-color:var(--border-md); }
+    .task-item.done-item { opacity:.45; }
+    .task-item.overdue { border-color:rgba(240,92,110,.4); background:rgba(240,92,110,.04); }
+    .task-item.due-soon { border-color:rgba(245,166,35,.35); }
+    .task-top { display:flex; align-items:center; gap:9px; }
+    .task-meta { display:flex; align-items:center; gap:6px; margin-top:6px; padding-left:29px; flex-wrap:wrap; }
+    .checkbox { width:18px; height:18px; border-radius:50%; border:1.5px solid var(--border-hi); cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:background .12s,border-color .12s; }
+    .checkbox:hover { border-color:var(--accent); }
+    .checkbox.checked { background:var(--green); border-color:var(--green); }
+    .checkbox svg { width:10px; height:10px; stroke:#000; fill:none; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; display:none; }
+    .checkbox.checked svg { display:block; }
+    .task-text { flex:1; font-size:14px; font-weight:500; line-height:1.4; color:var(--text); cursor:text; min-width:0; word-break:break-word; }
+    .task-text.striked { text-decoration:line-through; color:var(--text-faint); font-weight:400; }
+    .task-actions { display:flex; gap:3px; opacity:0; transition:opacity .12s; }
+    .task-item:hover .task-actions { opacity:1; }
+    .pri-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+    .dot-low{background:var(--green);} .dot-medium{background:var(--amber);} .dot-high{background:var(--red);box-shadow:0 0 6px var(--red);}
+    .cat-pill { font-size:10px; padding:1px 7px; border-radius:var(--radius-pill); font-weight:600; font-family:var(--mono); }
+    .cat-math{background:var(--blue-dim);color:var(--blue);} .cat-science{background:var(--green-dim);color:var(--green);}
+    .cat-english{background:var(--pink-dim);color:var(--pink);} .cat-history{background:var(--amber-dim);color:var(--amber);}
+    .cat-cs{background:var(--accent-glow);color:var(--accent-light);} .cat-other{background:var(--surface3);color:var(--text-muted);}
+    .cat-personal{background:var(--cyan-dim);color:var(--cyan);}
+    .deadline-tag { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; padding:2px 8px; border-radius:var(--radius-pill); font-family:var(--mono); }
+    .deadline-tag svg { width:10px; height:10px; stroke:currentColor; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+    .deadline-ok{background:var(--blue-dim);color:var(--blue);} .deadline-soon{background:var(--amber-dim);color:var(--amber);}
+    .deadline-overdue{background:var(--red-dim);color:var(--red);} .deadline-done{background:var(--green-dim);color:var(--green);}
+
+    /* ── FOCUS TIME ── */
+    .focus-page { max-width:480px; margin:0 auto; }
+    .focus-clock { background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:32px 24px; text-align:center; margin-bottom:14px; }
+    .focus-mode-tabs { display:flex; gap:6px; justify-content:center; margin-bottom:24px; flex-wrap:wrap; }
+    .focus-tab { border:1px solid var(--border-md); background:transparent; color:var(--text-muted); border-radius:var(--radius-pill); padding:5px 14px; font-size:12px; font-weight:600; font-family:'Inter',sans-serif; cursor:pointer; transition:all .12s; }
+    .focus-tab.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .focus-display { font-family:var(--mono); font-size:72px; font-weight:500; color:var(--accent-light); letter-spacing:-2px; line-height:1; margin-bottom:6px; }
+    .focus-status { font-size:13px; color:var(--text-muted); margin-bottom:20px; }
+    .focus-custom { display:flex; align-items:center; gap:8px; justify-content:center; margin-bottom:20px; flex-wrap:wrap; }
+    .focus-custom label { font-size:12px; color:var(--text-muted); font-weight:600; }
+    .focus-custom input[type="number"] { width:70px; text-align:center; font-family:var(--mono); }
+    .focus-custom .btn { height:32px; font-size:12px; }
+    .focus-controls { display:flex; gap:10px; justify-content:center; }
+    .focus-btn { border:none; border-radius:var(--radius-pill); font-family:'Inter',sans-serif; font-size:14px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:7px; padding:10px 24px; transition:opacity .12s; }
+    .focus-btn svg { width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
+    .focus-start { background:var(--accent); color:#fff; } .focus-start:hover { opacity:.85; }
+    .focus-reset { background:var(--surface2); color:var(--text-muted); border:1px solid var(--border-md); } .focus-reset:hover { color:var(--text); }
+    .focus-sessions-dots { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+    .focus-dot { width:10px; height:10px; border-radius:50%; background:var(--surface3); border:1px solid var(--border-md); }
+    .focus-dot.done { background:var(--accent); border-color:var(--accent); }
+    .focus-ring-wrap { position:relative; width:160px; height:160px; margin:0 auto 16px; }
+    .focus-ring-svg { transform:rotate(-90deg); }
+    .focus-ring-bg { fill:none; stroke:var(--surface3); stroke-width:8; }
+    .focus-ring-fg { fill:none; stroke:var(--accent); stroke-width:8; stroke-linecap:round; transition:stroke-dashoffset .8s linear; }
+
+    /* ── TIMETABLE ── */
+    .tt-form { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+    .tt-table { width:100%; border-collapse:collapse; font-size:13px; }
+    .tt-table th { background:var(--surface2); color:var(--text-faint); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; padding:8px 12px; text-align:left; border:1px solid var(--border); font-family:var(--mono); }
+    .tt-table td { padding:9px 12px; border:1px solid var(--border); background:var(--surface); color:var(--text); vertical-align:middle; }
+    .tt-table tr:hover td { background:var(--surface2); }
+
+    /* ── GRADES ── */
+    .grade-form { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+    .grade-row { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:11px 14px; display:flex; align-items:center; gap:12px; margin-bottom:7px; }
+    .grade-subject { flex:1; }
+    .grade-bar-wrap { flex:1.5; }
+    .grade-bar { height:6px; background:var(--surface3); border-radius:var(--radius-pill); overflow:hidden; }
+    .grade-fill { height:100%; border-radius:var(--radius-pill); transition:width .4s; }
+    .grade-score { font-family:var(--mono); font-size:14px; font-weight:700; width:50px; text-align:right; }
+    .grade-A{color:var(--green);} .grade-B{color:var(--cyan);} .grade-C{color:var(--amber);} .grade-D{color:var(--red);}
+    .gpa-banner { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px 20px; margin-bottom:14px; display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+    .gpa-val { font-family:var(--mono); font-size:42px; font-weight:700; letter-spacing:-2px; }
+    .gpa-label { font-size:12px; color:var(--text-muted); font-weight:600; }
+
+    /* ── HABITS ── */
+    .habit-row { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:11px 14px; display:flex; align-items:center; gap:12px; margin-bottom:7px; }
+    .habit-name { flex:1; font-size:14px; font-weight:600; }
+    .habit-days { display:flex; gap:4px; }
+    .habit-day { width:28px; height:28px; border-radius:6px; border:1px solid var(--border-md); background:var(--surface2); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:9px; font-weight:700; font-family:var(--mono); color:var(--text-faint); transition:background .12s,border-color .12s; }
+    .habit-day.done { background:var(--green); border-color:var(--green); color:#000; }
+    .habit-streak { font-family:var(--mono); font-size:13px; color:var(--amber); font-weight:700; min-width:36px; text-align:right; }
+    .habit-form { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+
+    /* ── NOTES ── */
+    .notes-toolbar { display:flex; gap:8px; margin-bottom:10px; align-items:center; flex-wrap:wrap; }
+    .notes-search { flex:1; min-width:140px; }
+    .notes-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .note-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px; cursor:pointer; transition:border-color .12s; position:relative; animation:slideIn .15s ease; }
+    .note-card:hover { border-color:var(--border-md); }
+    .note-card-header { display:flex; align-items:flex-start; gap:8px; margin-bottom:8px; }
+    .note-card-title { font-size:14px; font-weight:600; color:var(--text); flex:1; word-break:break-word; }
+    .note-card-date { font-size:11px; color:var(--text-faint); font-family:var(--mono); white-space:nowrap; }
+    .note-card-body { font-size:13px; color:var(--text-muted); line-height:1.6; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+    .note-card-tag { font-size:10px; padding:1px 7px; border-radius:var(--radius-pill); font-weight:600; font-family:var(--mono); background:var(--accent-glow); color:var(--accent-light); margin-top:8px; display:inline-block; }
+    .note-card-del { position:absolute; top:10px; right:10px; opacity:0; transition:opacity .12s; }
+    .note-card:hover .note-card-del { opacity:1; }
+    .note-editor { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:14px; }
+    .note-editor-top { display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
+    .note-editor-title { font-size:18px; font-weight:700; color:var(--text); background:transparent; border:none; border-bottom:1px solid var(--border-md); outline:none; width:100%; margin-bottom:8px; padding-bottom:8px; font-family:'Inter',sans-serif; }
+    .note-editor-title::placeholder { color:var(--text-faint); }
+    .note-editor textarea { width:100%; min-height:160px; padding:10px; resize:vertical; font-size:14px; line-height:1.7; border-radius:var(--radius-sm); background:var(--surface2); border:1px solid var(--border); color:var(--text); }
+    .note-editor-actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+    .note-wc { font-size:11px; color:var(--text-faint); margin-left:auto; align-self:center; font-family:var(--mono); }
+
+    /* ── MOOD LOG ── */
+    .mood-row { display:flex; gap:8px; align-items:center; margin-bottom:12px; flex-wrap:wrap; }
+    .mood-emoji-pick { display:flex; gap:6px; }
+    .mood-btn { font-size:22px; background:var(--surface2); border:2px solid transparent; border-radius:10px; padding:4px 8px; cursor:pointer; transition:border-color .12s,transform .1s; }
+    .mood-btn:hover { transform:scale(1.1); }
+    .mood-btn.selected { border-color:var(--accent); background:var(--accent-glow); }
+    .mood-entry { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; display:flex; align-items:center; gap:12px; margin-bottom:7px; }
+    .mood-entry-emoji { font-size:22px; }
+    .mood-entry-text { flex:1; font-size:13px; color:var(--text-muted); }
+    .mood-entry-date { font-size:11px; color:var(--text-faint); font-family:var(--mono); }
+
+    /* ── CHECKLIST ── */
+    .quick-cl { display:flex; flex-direction:column; gap:5px; }
+    .cl-item { display:flex; align-items:center; gap:8px; padding:8px 12px; background:var(--surface2); border-radius:var(--radius-sm); }
+    .cl-check { width:16px; height:16px; border-radius:4px; border:1.5px solid var(--border-hi); cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:background .12s; }
+    .cl-check.checked { background:var(--accent); border-color:var(--accent); }
+    .cl-check svg { width:9px; height:9px; stroke:#fff; fill:none; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; display:none; }
+    .cl-check.checked svg { display:block; }
+    .cl-text { flex:1; font-size:13px; color:var(--text); }
+    .cl-text.done { text-decoration:line-through; color:var(--text-faint); }
+    .cl-add { display:flex; gap:8px; margin-top:8px; }
+  </style>
+</head>
+<body>
+<div class="shell">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="brand">
+    <div class="brand-icon"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
+    <div><div class="brand-name">Scholar</div><div class="brand-sub">v3 · student planner</div></div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Plan</div>
+    <button class="nav-btn active" onclick="showPage('tasks',this)">
+      <svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      Tasks <span class="badge" id="pending-badge">0</span>
+    </button>
+    <button class="nav-btn" onclick="showPage('timetable',this)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Timetable
+    </button>
+    <button class="nav-btn" onclick="showPage('grades',this)">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Grade Tracker
+    </button>
+    <button class="nav-btn" onclick="showPage('habits',this)">
+      <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      Habit Tracker
+    </button>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Focus</div>
+    <button class="nav-btn" onclick="showPage('focus',this)">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Focus Time
+    </button>
+    <button class="nav-btn" onclick="showPage('notes',this)">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      Notes & Journal
+    </button>
+    <button class="nav-btn" onclick="showPage('mood',this)">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+      Mood Log
+    </button>
+  </div>
+  <div class="sidebar-bottom">
+    <div class="focus-mini">
+      <div>
+        <div class="focus-mini-time" id="focus-mini-display">25:00</div>
+        <div class="focus-mini-label" id="focus-mini-label">Focus session</div>
+      </div>
+      <button class="focus-mini-btn" onclick="toggleFocusMini()">
+        <svg viewBox="0 0 24 24" id="focus-mini-icon"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- ══ TASKS ══ -->
+<div class="page active" id="page-tasks">
+  <div class="page-header"><h2>Tasks</h2><p>Track assignments, projects, and deadlines</p></div>
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-card-label">Total</div><div class="stat-card-val c-accent" id="stat-total">0</div></div>
+    <div class="stat-card"><div class="stat-card-label">Done</div><div class="stat-card-val c-green" id="stat-done">0</div></div>
+    <div class="stat-card"><div class="stat-card-label">Pending</div><div class="stat-card-val c-amber" id="stat-pending">0</div></div>
+    <div class="stat-card"><div class="stat-card-label">Overdue</div><div class="stat-card-val c-red" id="stat-overdue">0</div></div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-label"><span>Overall completion</span><span id="progress-pct">0%</span></div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  </div>
+  <div class="add-form">
+    <div class="add-row">
+      <input type="text" class="flex1" id="task-input" placeholder="What needs to be done? (e.g. Chapter 5 summary)" maxlength="140" />
+    </div>
+    <div class="add-row">
+      <select id="task-priority" style="width:120px;"><option value="medium">⬤ Medium</option><option value="high">⬤ High</option><option value="low">⬤ Low</option></select>
+      <select id="task-category" style="width:130px;">
+        <option value="other">📁 Other</option><option value="math">📐 Math</option><option value="science">🔬 Science</option>
+        <option value="english">📖 English</option><option value="history">🏛 History</option><option value="cs">💻 CS</option><option value="personal">🌙 Personal</option>
+      </select>
+      <input type="date" id="task-date" style="width:155px;" />
+      <button class="btn btn-primary" onclick="addTask()" style="margin-left:auto;">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Task
+      </button>
+    </div>
+    <!-- Quick Checklist -->
+    <div style="border-top:1px solid var(--border);margin-top:10px;padding-top:10px;">
+      <div style="font-size:11px;font-weight:700;color:var(--text-faint);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;">Quick Checklist</div>
+      <div class="quick-cl" id="quick-cl"></div>
+      <div class="cl-add">
+        <input type="text" id="cl-input" placeholder="Quick item…" style="flex:1;" maxlength="80" />
+        <button class="btn btn-ghost" onclick="addClItem()" style="height:34px;font-size:12px;">Add</button>
+      </div>
+    </div>
+  </div>
+  <div class="filter-row">
+    <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+    <button class="filter-btn" onclick="setFilter('pending',this)">Pending</button>
+    <button class="filter-btn" onclick="setFilter('done',this)">Done</button>
+    <button class="filter-btn" onclick="setFilter('overdue',this)">Overdue</button>
+    <button class="filter-btn" onclick="setFilter('soon',this)">Due soon</button>
+    <button class="filter-btn" onclick="setFilter('high',this)">🔴 High priority</button>
+  </div>
+  <div class="task-list" id="task-list"></div>
+  <button class="btn btn-danger" id="clear-btn" onclick="clearDone()" style="display:none;width:100%;margin-top:16px;height:40px;justify-content:center;">
+    <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Remove all completed tasks
+  </button>
+</div>
+
+<!-- ══ TIMETABLE ══ -->
+<div class="page" id="page-timetable">
+  <div class="page-header"><h2>Weekly Timetable</h2><p>Map out your classes and recurring commitments</p></div>
+  <div class="card">
+    <div class="tt-form">
+      <input type="text" id="tt-subject" placeholder="Subject / class" style="flex:1;min-width:130px;" />
+      <input type="text" id="tt-time" placeholder="e.g. 9:00 – 10:30 AM" style="width:180px;" />
+      <select id="tt-day" style="width:120px;"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>
+      <select id="tt-cat" style="width:120px;"><option value="other">Other</option><option value="math">Math</option><option value="science">Science</option><option value="english">English</option><option value="history">History</option><option value="cs">CS</option><option value="personal">Personal</option></select>
+      <input type="text" id="tt-room" placeholder="Room / location" style="width:140px;" />
+      <button class="btn btn-primary" onclick="addTimetable()">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add
+      </button>
+    </div>
+    <div id="tt-empty" class="empty"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>No classes yet — add your first one above</div>
+    <table class="tt-table" id="tt-table" style="display:none;"><thead><tr><th>Day</th><th>Time</th><th>Subject</th><th>Room</th><th>Tag</th><th></th></tr></thead><tbody id="tt-body"></tbody></table>
+  </div>
+</div>
+
+<!-- ══ GRADES ══ -->
+<div class="page" id="page-grades">
+  <div class="page-header"><h2>Grade Tracker</h2><p>Log scores, track performance, calculate GPA</p></div>
+  <div class="gpa-banner" id="gpa-banner" style="display:none;">
+    <div><div class="gpa-label">Estimated GPA</div><div class="gpa-val" id="gpa-val" style="color:var(--green);">—</div></div>
+    <div style="flex:1;"></div>
+    <div style="text-align:right;"><div class="gpa-label">Average score</div><div style="font-family:var(--mono);font-size:22px;font-weight:700;color:var(--accent-light);" id="avg-val">—</div></div>
+  </div>
+  <div class="card">
+    <div class="grade-form">
+      <input type="text" id="gr-subject" placeholder="Subject" style="flex:1;min-width:120px;" />
+      <input type="text" id="gr-assessment" placeholder="Assessment name" style="flex:1.5;min-width:140px;" />
+      <input type="text" id="gr-score" placeholder="Score (e.g. 88 or 88/100)" style="width:160px;" />
+      <select id="gr-weight" style="width:130px;"><option value="1">Weight: Normal</option><option value="1.5">Weight: +50%</option><option value="2">Weight: Double</option><option value="0.5">Weight: Half</option></select>
+      <button class="btn btn-primary" onclick="addGrade()">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add
+      </button>
+    </div>
+    <div id="grades-list"></div>
+    <div class="empty" id="grades-empty"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>No grades logged yet</div>
+  </div>
+</div>
+
+<!-- ══ HABITS ══ -->
+<div class="page" id="page-habits">
+  <div class="page-header"><h2>Habit Tracker</h2><p>Build consistency — track daily habits across the week</p></div>
+  <div class="habit-form">
+    <input type="text" id="habit-input" placeholder="New habit (e.g. Read 30 minutes, Review notes…)" style="flex:1;min-width:200px;" />
+    <select id="habit-color" style="width:130px;"><option value="green">🟢 Green</option><option value="cyan">🔵 Cyan</option><option value="amber">🟡 Amber</option><option value="pink">🩷 Pink</option><option value="accent">🟣 Purple</option></select>
+    <button class="btn btn-primary" onclick="addHabit()">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Habit
+    </button>
+  </div>
+  <div style="font-size:11px;font-weight:700;color:var(--text-faint);font-family:var(--mono);margin-bottom:10px;text-transform:uppercase;letter-spacing:.08em;" id="habit-week-label"></div>
+  <div id="habits-list"></div>
+  <div class="empty" id="habits-empty"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>No habits yet — start small, stay consistent</div>
+</div>
+
+<!-- ══ FOCUS TIME ══ -->
+<div class="page" id="page-focus">
+  <div class="page-header"><h2>Focus Time</h2><p>Set your own session lengths and work at your pace</p></div>
+  <div class="focus-page">
+    <div class="focus-clock">
+      <div class="focus-mode-tabs">
+        <button class="focus-tab active" onclick="setFocusMode('focus',this)">Focus</button>
+        <button class="focus-tab" onclick="setFocusMode('short',this)">Short Break</button>
+        <button class="focus-tab" onclick="setFocusMode('long',this)">Long Break</button>
+      </div>
+      <!-- Ring -->
+      <div class="focus-ring-wrap">
+        <svg class="focus-ring-svg" width="160" height="160" viewBox="0 0 160 160">
+          <circle class="focus-ring-bg" cx="80" cy="80" r="68"/>
+          <circle class="focus-ring-fg" id="focus-ring" cx="80" cy="80" r="68" stroke-dasharray="427" stroke-dashoffset="0"/>
+        </svg>
+        <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;">
+          <div class="focus-display" id="focus-display" style="font-size:40px;">25:00</div>
+          <div style="font-size:11px;color:var(--text-faint);font-family:var(--mono);" id="focus-mode-label">FOCUS</div>
+        </div>
+      </div>
+      <!-- Custom time -->
+      <div class="focus-custom">
+        <label>Duration:</label>
+        <input type="number" id="focus-custom-min" value="25" min="1" max="180" />
+        <span style="font-size:12px;color:var(--text-muted);">min</span>
+        <button class="btn btn-ghost" onclick="applyCustomTime()" style="height:32px;font-size:12px;">Set</button>
+      </div>
+      <div class="focus-status" id="focus-status">Ready — set your duration and start</div>
+      <div class="focus-controls">
+        <button class="focus-btn focus-start" onclick="toggleFocus()">
+          <svg viewBox="0 0 24 24" id="focus-icon"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span id="focus-btn-label">Start</span>
+        </button>
+        <button class="focus-btn focus-reset" onclick="resetFocus()">
+          <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.69"/></svg>Reset
+        </button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Sessions completed today — <span id="focus-session-count" style="color:var(--accent-light);">0</span></div>
+      <div class="focus-sessions-dots" id="focus-dots"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Total focus time today</div>
+      <div style="font-family:var(--mono);font-size:28px;font-weight:700;color:var(--cyan);" id="focus-total-time">0 min</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ NOTES ══ -->
+<div class="page" id="page-notes">
+  <div class="page-header"><h2>Notes & Journal</h2><p>Lecture notes, ideas, reflections — all in one place</p></div>
+  <div class="note-editor">
+    <input type="text" class="note-editor-title" id="note-title" placeholder="Note title…" />
+    <div class="note-editor-top">
+      <select id="note-tag" style="width:130px;"><option value="">No tag</option><option value="lecture">📚 Lecture</option><option value="journal">📓 Journal</option><option value="idea">💡 Idea</option><option value="summary">📋 Summary</option><option value="todo">✅ To-do</option></select>
+    </div>
+    <textarea id="note-body" placeholder="Start writing… lecture notes, thoughts, a journal entry, anything." oninput="updateWordCount()"></textarea>
+    <div class="note-editor-actions">
+      <button class="btn btn-primary" onclick="saveNote()">
+        <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Save Note
+      </button>
+      <button class="btn btn-ghost" onclick="clearNoteEditor()">Clear</button>
+      <span class="note-wc" id="note-wc">0 words</span>
+    </div>
+  </div>
+  <div class="notes-toolbar">
+    <input type="text" class="notes-search" id="notes-search" placeholder="Search notes…" oninput="renderNotes()" />
+    <select id="notes-tag-filter" style="width:130px;" onchange="renderNotes()"><option value="">All tags</option><option value="lecture">Lecture</option><option value="journal">Journal</option><option value="idea">Idea</option><option value="summary">Summary</option><option value="todo">To-do</option></select>
+  </div>
+  <div class="notes-grid" id="notes-grid"></div>
+  <div class="empty" id="notes-empty"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>No notes yet — write your first one above</div>
+</div>
+
+<!-- ══ MOOD LOG ══ -->
+<div class="page" id="page-mood">
+  <div class="page-header"><h2>Mood Log</h2><p>Track how you feel each day — patterns matter</p></div>
+  <div class="card">
+    <div class="card-title">How are you feeling right now?</div>
+    <div class="mood-row">
+      <div class="mood-emoji-pick" id="mood-pick">
+        <button class="mood-btn" data-mood="😄" onclick="selectMood(this)">😄</button>
+        <button class="mood-btn" data-mood="🙂" onclick="selectMood(this)">🙂</button>
+        <button class="mood-btn" data-mood="😐" onclick="selectMood(this)">😐</button>
+        <button class="mood-btn" data-mood="😔" onclick="selectMood(this)">😔</button>
+        <button class="mood-btn" data-mood="😤" onclick="selectMood(this)">😤</button>
+        <button class="mood-btn" data-mood="😴" onclick="selectMood(this)">😴</button>
+        <button class="mood-btn" data-mood="🤯" onclick="selectMood(this)">🤯</button>
+        <button class="mood-btn" data-mood="🥳" onclick="selectMood(this)">🥳</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+      <input type="text" id="mood-note" placeholder="Add a note (optional)…" style="flex:1;min-width:160px;" />
+      <button class="btn btn-primary" onclick="logMood()">Log mood</button>
+    </div>
+  </div>
+  <div id="mood-list"></div>
+  <div class="empty" id="mood-empty"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>No entries yet — check in daily</div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /shell -->
+
+<script>
+// ── UTILS ──
+const today = () => { const d=new Date(); return new Date(d.getFullYear(),d.getMonth(),d.getDate()); };
+const svgCheck=`<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`;
+const svgTrash=`<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>`;
+const svgCal=`<svg viewBox="0 0 24 24" style="width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
+const svgEdit=`<svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+const svgClip=`<svg viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>`;
+
+function showPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(btn)btn.classList.add('active');
+}
+
+// ── TASKS ──
+let tasks=[
+  {id:1,text:'Review Chapter 4 — Organic Chemistry',done:false,deadline:(()=>{const d=new Date();d.setDate(d.getDate()+3);return d.toISOString().slice(0,10);})(),priority:'high',category:'science'},
+  {id:2,text:'Submit history essay draft',done:false,deadline:(()=>{const d=new Date();d.setDate(d.getDate()+1);return d.toISOString().slice(0,10);})(),priority:'high',category:'history'},
+  {id:3,text:'Problem set 6 — Linear Algebra',done:true,deadline:'',priority:'medium',category:'math'},
+];
+let filter='all',nextId=4;
+document.getElementById('task-input').addEventListener('keydown',e=>{if(e.key==='Enter')addTask();});
+document.getElementById('cl-input').addEventListener('keydown',e=>{if(e.key==='Enter')addClItem();});
+
+function addTask(){
+  const inp=document.getElementById('task-input');
+  const text=inp.value.trim(); if(!text)return;
+  tasks.unshift({id:nextId++,text,done:false,deadline:document.getElementById('task-date').value,priority:document.getElementById('task-priority').value,category:document.getElementById('task-category').value});
+  inp.value=''; document.getElementById('task-date').value=''; renderTasks();
+}
+function toggleTask(id){const t=tasks.find(t=>t.id===id);if(t)t.done=!t.done;renderTasks();}
+function deleteTask(id){tasks=tasks.filter(t=>t.id!==id);renderTasks();}
+function clearDone(){tasks=tasks.filter(t=>!t.done);renderTasks();}
+function setFilter(f,btn){filter=f;document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderTasks();}
+function deadlineStatus(t){
+  if(!t.deadline)return null;
+  const due=new Date(t.deadline+'T00:00:00');
+  const diff=Math.round((due-today())/86400000);
+  if(t.done)return{type:'done',diff};
+  if(diff<0)return{type:'overdue',diff};
+  if(diff<=3)return{type:'soon',diff};
+  return{type:'ok',diff};
+}
+function deadlineLabel(s){
+  if(!s)return'';
+  const{type,diff}=s;
+  if(type==='done')return'Finished';
+  if(type==='overdue')return diff===-1?'Due yesterday':`${Math.abs(diff)}d overdue`;
+  if(diff===0)return'Due today'; if(diff===1)return'Due tomorrow';
+  return`${diff}d left`;
+}
+function isOverdue(t){const s=deadlineStatus(t);return s&&s.type==='overdue';}
+function isSoon(t){const s=deadlineStatus(t);return s&&s.type==='soon';}
+function startEdit(id,el){
+  const t=tasks.find(t=>t.id===id);el.contentEditable='true';el.focus();
+  const r=document.createRange();r.selectNodeContents(el);r.collapse(false);
+  window.getSelection().removeAllRanges();window.getSelection().addRange(r);
+  el.onblur=()=>{const nt=el.innerText.trim();if(nt)t.text=nt;renderTasks();};
+  el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();el.blur();}if(e.key==='Escape'){el.innerText=t.text;el.blur();}};
+}
+function renderTasks(){
+  const total=tasks.length,doneCount=tasks.filter(t=>t.done).length,overdueCount=tasks.filter(t=>isOverdue(t)).length;
+  const pct=total?Math.round(doneCount/total*100):0;
+  document.getElementById('stat-total').textContent=total;
+  document.getElementById('stat-done').textContent=doneCount;
+  document.getElementById('stat-pending').textContent=total-doneCount;
+  document.getElementById('stat-overdue').textContent=overdueCount;
+  document.getElementById('progress-pct').textContent=pct+'%';
+  document.getElementById('progress-fill').style.width=pct+'%';
+  document.getElementById('pending-badge').textContent=total-doneCount;
+  document.getElementById('clear-btn').style.display=doneCount>0?'flex':'none';
+  let visible=tasks.filter(t=>{
+    if(filter==='all')return true; if(filter==='done')return t.done; if(filter==='pending')return!t.done;
+    if(filter==='overdue')return isOverdue(t); if(filter==='soon')return isSoon(t)&&!t.done;
+    if(filter==='high')return t.priority==='high'&&!t.done; return true;
+  });
+  const list=document.getElementById('task-list');
+  if(visible.length===0){
+    const msgs={all:['No tasks yet','Add one above'],pending:['All caught up!','No pending tasks'],done:['Nothing done yet','Check tasks off to see them here'],overdue:['Nothing overdue','Great work!'],soon:['Nothing due soon','Clear for 3 days'],high:['No high-priority tasks','Nice and calm']};
+    const[title,sub]=msgs[filter]||msgs.all;
+    list.innerHTML=`<div class="empty">${svgClip}<div style="font-weight:700;margin-bottom:4px;">${title}</div><div>${sub}</div></div>`;return;
+  }
+  list.innerHTML='';
+  if(filter==='all'){
+    const ov=visible.filter(t=>isOverdue(t)&&!t.done),pe=visible.filter(t=>!t.done&&!isOverdue(t)),dn=visible.filter(t=>t.done);
+    if(ov.length){appendSL('⚠ Overdue');ov.forEach(t=>list.appendChild(makeTaskItem(t)));}
+    if(pe.length){appendSL('Pending');pe.forEach(t=>list.appendChild(makeTaskItem(t)));}
+    if(dn.length){appendSL('Completed');dn.forEach(t=>list.appendChild(makeTaskItem(t)));}
+  }else{visible.forEach(t=>list.appendChild(makeTaskItem(t)));}
+  function appendSL(text){const el=document.createElement('div');el.className='section-label';el.textContent=text;list.appendChild(el);}
+}
+function makeTaskItem(t){
+  const status=deadlineStatus(t);
+  const div=document.createElement('div');
+  let cls='task-item';
+  if(t.done)cls+=' done-item';
+  else if(status&&status.type==='overdue')cls+=' overdue';
+  else if(status&&status.type==='soon')cls+=' due-soon';
+  div.className=cls;
+  const top=document.createElement('div');top.className='task-top';
+  const cb=document.createElement('div');cb.className='checkbox'+(t.done?' checked':'');cb.innerHTML=svgCheck;cb.onclick=()=>toggleTask(t.id);
+  const dot=document.createElement('div');dot.className=`pri-dot dot-${t.priority}`;dot.title=t.priority+' priority';
+  const txt=document.createElement('span');txt.className='task-text'+(t.done?' striked':'');txt.textContent=t.text;txt.title='Double-click to edit';txt.ondblclick=()=>startEdit(t.id,txt);
+  const acts=document.createElement('div');acts.className='task-actions';
+  const eb=document.createElement('button');eb.className='icon-btn';eb.innerHTML=svgEdit;eb.title='Edit';eb.onclick=()=>startEdit(t.id,txt);
+  const db=document.createElement('button');db.className='icon-btn del';db.innerHTML=svgTrash;db.title='Delete';db.onclick=()=>deleteTask(t.id);
+  acts.appendChild(eb);acts.appendChild(db);
+  top.appendChild(cb);top.appendChild(dot);top.appendChild(txt);top.appendChild(acts);
+  div.appendChild(top);
+  const meta=document.createElement('div');meta.className='task-meta';
+  const cp=document.createElement('span');cp.className=`cat-pill cat-${t.category}`;
+  const catL={math:'Math',science:'Science',english:'English',history:'History',cs:'CS',personal:'Personal',other:'Other'};
+  cp.textContent=catL[t.category]||t.category;meta.appendChild(cp);
+  if(status){const tag=document.createElement('span');const tm={ok:'deadline-ok',soon:'deadline-soon',overdue:'deadline-overdue',done:'deadline-done'};tag.className='deadline-tag '+(tm[status.type]||'deadline-ok');tag.innerHTML=svgCal+deadlineLabel(status);meta.appendChild(tag);}
+  div.appendChild(meta);return div;
+}
+
+// ── QUICK CHECKLIST ──
+let clItems=[],clId=1;
+function addClItem(){
+  const inp=document.getElementById('cl-input');const text=inp.value.trim();if(!text)return;
+  clItems.push({id:clId++,text,done:false});inp.value='';renderChecklist();
+}
+function toggleCl(id){const i=clItems.find(i=>i.id===id);if(i)i.done=!i.done;renderChecklist();}
+function renderChecklist(){
+  const el=document.getElementById('quick-cl');
+  el.innerHTML=clItems.map(i=>`
+    <div class="cl-item">
+      <div class="cl-check${i.done?' checked':''}" onclick="toggleCl(${i.id})">${i.done?svgCheck:''}</div>
+      <span class="cl-text${i.done?' done':''}">${i.text}</span>
+      <button class="icon-btn del" onclick="clItems=clItems.filter(x=>x.id!==${i.id});renderChecklist();" style="opacity:.5;">${svgTrash}</button>
+    </div>`).join('');
+}
+
+// ── TIMETABLE ──
+let timetable=[],ttId=1;
+function addTimetable(){
+  const sub=document.getElementById('tt-subject').value.trim();
+  const time=document.getElementById('tt-time').value.trim();
+  const day=document.getElementById('tt-day').value;
+  const cat=document.getElementById('tt-cat').value;
+  const room=document.getElementById('tt-room').value.trim();
+  if(!sub||!time)return;
+  timetable.push({id:ttId++,subject:sub,time,day,cat,room});
+  document.getElementById('tt-subject').value='';document.getElementById('tt-time').value='';document.getElementById('tt-room').value='';
+  renderTimetable();
+}
+function deleteTT(id){timetable=timetable.filter(r=>r.id!==id);renderTimetable();}
+const dayOrder=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+function renderTimetable(){
+  const tbody=document.getElementById('tt-body'),table=document.getElementById('tt-table'),empty=document.getElementById('tt-empty');
+  if(timetable.length===0){table.style.display='none';empty.style.display='block';tbody.innerHTML='';return;}
+  table.style.display='table';empty.style.display='none';
+  const sorted=[...timetable].sort((a,b)=>dayOrder.indexOf(a.day)-dayOrder.indexOf(b.day));
+  const catL={math:'Math',science:'Science',english:'English',history:'History',cs:'CS',personal:'Personal',other:'Other'};
+  tbody.innerHTML=sorted.map(r=>`<tr>
+    <td style="font-weight:600;">${r.day}</td>
+    <td style="font-family:var(--mono);font-size:12px;color:var(--text-muted);">${r.time}</td>
+    <td>${r.subject}</td>
+    <td style="font-size:12px;color:var(--text-muted);">${r.room||'—'}</td>
+    <td><span class="cat-pill cat-${r.cat}">${catL[r.cat]||r.cat}</span></td>
+    <td><button class="icon-btn del" onclick="deleteTT(${r.id})">${svgTrash}</button></td>
+  </tr>`).join('');
+}
+
+// ── GRADES ──
+let grades=[],grId=1;
+function addGrade(){
+  const subject=document.getElementById('gr-subject').value.trim();
+  const assessment=document.getElementById('gr-assessment').value.trim();
+  const raw=document.getElementById('gr-score').value.trim();
+  const weight=parseFloat(document.getElementById('gr-weight').value);
+  if(!subject||!assessment||!raw)return;
+  let pct;
+  if(raw.includes('/')){const[n,d]=raw.split('/');pct=Math.round(parseFloat(n)/parseFloat(d)*100);}
+  else{pct=Math.min(100,Math.max(0,parseFloat(raw)));}
+  if(isNaN(pct))return;
+  grades.push({id:grId++,subject,assessment,pct,weight});
+  document.getElementById('gr-subject').value='';document.getElementById('gr-assessment').value='';document.getElementById('gr-score').value='';
+  renderGrades();
+}
+function deleteGrade(id){grades=grades.filter(g=>g.id!==id);renderGrades();}
+function gradeColor(p){return p>=90?'var(--green)':p>=75?'var(--cyan)':p>=60?'var(--amber)':'var(--red)';}
+function gradeLetter(p){return p>=90?'A':p>=75?'B':p>=60?'C':'D';}
+function pctToGPA(p){return p>=90?4.0:p>=85?3.7:p>=80?3.3:p>=75?3.0:p>=70?2.7:p>=65?2.3:p>=60?2.0:p>=55?1.7:p>=50?1.3:0;}
+function renderGrades(){
+  const list=document.getElementById('grades-list'),empty=document.getElementById('grades-empty'),banner=document.getElementById('gpa-banner');
+  if(grades.length===0){list.innerHTML='';empty.style.display='block';banner.style.display='none';return;}
+  empty.style.display='none';banner.style.display='flex';
+  const totalW=grades.reduce((s,g)=>s+g.weight,0);
+  const wAvg=grades.reduce((s,g)=>s+g.pct*g.weight,0)/totalW;
+  const gpa=grades.reduce((s,g)=>s+pctToGPA(g.pct)*g.weight,0)/totalW;
+  document.getElementById('gpa-val').textContent=gpa.toFixed(2);
+  document.getElementById('avg-val').textContent=Math.round(wAvg)+'%';
+  const gpaColor=gpa>=3.5?'var(--green)':gpa>=2.5?'var(--cyan)':gpa>=1.5?'var(--amber)':'var(--red)';
+  document.getElementById('gpa-val').style.color=gpaColor;
+  list.innerHTML=grades.map(g=>`<div class="grade-row">
+    <div class="grade-subject"><div style="font-size:13px;font-weight:600;">${g.subject}</div><div style="font-size:11px;color:var(--text-faint);">${g.assessment}${g.weight!==1?' · '+g.weight+'× weight':''}</div></div>
+    <div class="grade-bar-wrap"><div class="grade-bar"><div class="grade-fill" style="width:${g.pct}%;background:${gradeColor(g.pct)};"></div></div></div>
+    <div class="grade-score grade-${gradeLetter(g.pct)}">${g.pct}%</div>
+    <button class="icon-btn del" onclick="deleteGrade(${g.id})">${svgTrash}</button>
+  </div>`).join('');
+}
+
+// ── HABITS ──
+let habits=[],habitId=1;
+const DAYS=['M','T','W','T','F','S','S'];
+const weekStart=(()=>{const d=new Date();const day=d.getDay();const diff=d.getDate()-day+(day===0?-6:1);return new Date(d.setDate(diff));})();
+function getWeekLabel(){const e=new Date(weekStart);e.setDate(e.getDate()+6);return`Week of ${weekStart.toLocaleDateString('en-US',{month:'short',day:'numeric'})} – ${e.toLocaleDateString('en-US',{month:'short',day:'numeric'})}`;}
+document.getElementById('habit-week-label').textContent=getWeekLabel();
+document.getElementById('habit-input').addEventListener('keydown',e=>{if(e.key==='Enter')addHabit();});
+function addHabit(){
+  const name=document.getElementById('habit-input').value.trim();if(!name)return;
+  const color=document.getElementById('habit-color').value;
+  habits.push({id:habitId++,name,color,days:[false,false,false,false,false,false,false]});
+  document.getElementById('habit-input').value='';renderHabits();
+}
+function toggleHabitDay(id,idx){const h=habits.find(h=>h.id===id);if(h){h.days[idx]=!h.days[idx];renderHabits();}}
+function deleteHabit(id){habits=habits.filter(h=>h.id!==id);renderHabits();}
+function calcStreak(days){let s=0;for(let i=days.length-1;i>=0;i--){if(days[i])s++;else break;}return s;}
+const habitColorMap={green:'var(--green)',cyan:'var(--cyan)',amber:'var(--amber)',pink:'var(--pink)',accent:'var(--accent)'};
+function renderHabits(){
+  const list=document.getElementById('habits-list'),empty=document.getElementById('habits-empty');
+  if(habits.length===0){list.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  list.innerHTML=habits.map(h=>{
+    const streak=calcStreak(h.days);
+    const col=habitColorMap[h.color]||'var(--green)';
+    const dayBtns=h.days.map((d,i)=>`<div class="habit-day${d?' done':''}" onclick="toggleHabitDay(${h.id},${i})" style="${d?`background:${col};border-color:${col};color:#000;`:''}">${DAYS[i]}</div>`).join('');
+    return`<div class="habit-row">
+      <div style="width:10px;height:10px;border-radius:50%;background:${col};flex-shrink:0;"></div>
+      <div class="habit-name">${h.name}</div>
+      <div class="habit-days">${dayBtns}</div>
+      <div class="habit-streak" title="Streak">${streak>0?'🔥'+streak:''}</div>
+      <button class="icon-btn del" onclick="deleteHabit(${h.id})">${svgTrash}</button>
+    </div>`;
+  }).join('');
+}
+
+// ── FOCUS TIME ──
+const focusDefaults={focus:25,short:5,long:15};
+let focusMode='focus',focusTotalSeconds=25*60,focusSecondsLeft=25*60;
+let focusRunning=false,focusInterval=null,focusSessions=0,focusTotalMinutes=0;
+const circumference=427;
+
+function setFocusMode(mode,btn){
+  focusMode=mode;
+  document.querySelectorAll('.focus-tab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+  document.getElementById('focus-custom-min').value=focusDefaults[mode];
+  applyCustomTime();
+}
+function applyCustomTime(){
+  const mins=parseInt(document.getElementById('focus-custom-min').value)||1;
+  focusTotalSeconds=Math.max(1,mins)*60;focusSecondsLeft=focusTotalSeconds;
+  resetFocus();
+  const modeL={focus:'FOCUS',short:'SHORT BREAK',long:'LONG BREAK'};
+  document.getElementById('focus-mode-label').textContent=modeL[focusMode]||'FOCUS';
+}
+function toggleFocus(){focusRunning?pauseFocus():startFocus();}
+function toggleFocusMini(){focusRunning?pauseFocus():startFocus();}
+function startFocus(){
+  focusRunning=true;updateFocusUI();
+  focusInterval=setInterval(()=>{
+    focusSecondsLeft--;updateFocusDisplay();updateFocusRing();
+    if(focusSecondsLeft<=0){
+      clearInterval(focusInterval);focusRunning=false;
+      if(focusMode==='focus'){focusSessions++;focusTotalMinutes+=Math.round(focusTotalSeconds/60);renderFocusDots();}
+      document.getElementById('focus-status').textContent=focusMode==='focus'?'✓ Session done! Take a break.':'✓ Break over — back to focus!';
+      document.getElementById('focus-total-time').textContent=focusTotalMinutes+' min';
+      updateFocusUI();
+    }
+  },1000);
+}
+function pauseFocus(){clearInterval(focusInterval);focusRunning=false;updateFocusUI();document.getElementById('focus-status').textContent='Paused — resume when ready';}
+function resetFocus(){
+  clearInterval(focusInterval);focusRunning=false;focusSecondsLeft=focusTotalSeconds;
+  updateFocusDisplay();updateFocusRing();updateFocusUI();
+  const labels={focus:'Ready — set your duration and start',short:'Break time — relax',long:'Long break — recharge fully'};
+  document.getElementById('focus-status').textContent=labels[focusMode];
+}
+function updateFocusDisplay(){
+  const m=String(Math.floor(focusSecondsLeft/60)).padStart(2,'0');
+  const s=String(focusSecondsLeft%60).padStart(2,'0');
+  const str=`${m}:${s}`;
+  document.getElementById('focus-display').textContent=str;
+  document.getElementById('focus-mini-display').textContent=str;
+}
+function updateFocusRing(){
+  const pct=focusTotalSeconds>0?focusSecondsLeft/focusTotalSeconds:0;
+  document.getElementById('focus-ring').style.strokeDashoffset=circumference*(1-pct);
+}
+function updateFocusUI(){
+  const iconPlay=`<polygon points="5 3 19 12 5 21 5 3"/>`;
+  const iconPause=`<line x1="6" y1="4" x2="6" y2="20"/><line x1="18" y1="4" x2="18" y2="20"/>`;
+  document.getElementById('focus-icon').innerHTML=focusRunning?iconPause:iconPlay;
+  document.getElementById('focus-mini-icon').innerHTML=focusRunning?iconPause:iconPlay;
+  document.getElementById('focus-btn-label').textContent=focusRunning?'Pause':'Start';
+  const modeL={focus:'Focusing…',short:'Short break',long:'Long break'};
+  document.getElementById('focus-mini-label').textContent=focusRunning?modeL[focusMode]:'Focus session';
+  document.getElementById('focus-session-count').textContent=focusSessions;
+}
+function renderFocusDots(){
+  document.getElementById('focus-dots').innerHTML=Array.from({length:Math.max(4,focusSessions+1)},(_,i)=>`<div class="focus-dot${i<focusSessions?' done':''}"></div>`).join('');
+}
+renderFocusDots();
+
+// ── NOTES ──
+let notes=[],noteId=1;
+function updateWordCount(){
+  const body=document.getElementById('note-body').value.trim();
+  const wc=body?body.split(/\s+/).length:0;
+  document.getElementById('note-wc').textContent=wc+' word'+(wc===1?'':'s');
+}
+function saveNote(){
+  const title=document.getElementById('note-title').value.trim();
+  const body=document.getElementById('note-body').value.trim();
+  const tag=document.getElementById('note-tag').value;
+  if(!title&&!body)return;
+  notes.unshift({id:noteId++,title:title||'Untitled',body,tag,date:new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})});
+  clearNoteEditor();renderNotes();
+}
+function deleteNote(id){notes=notes.filter(n=>n.id!==id);renderNotes();}
+function clearNoteEditor(){document.getElementById('note-title').value='';document.getElementById('note-body').value='';document.getElementById('note-tag').value='';updateWordCount();}
+function openNote(id){
+  const n=notes.find(n=>n.id===id);if(!n)return;
+  document.getElementById('note-title').value=n.title;document.getElementById('note-body').value=n.body;document.getElementById('note-tag').value=n.tag||'';
+  deleteNote(id);document.getElementById('note-title').focus();updateWordCount();
+}
+function renderNotes(){
+  const q=(document.getElementById('notes-search').value||'').toLowerCase();
+  const tf=document.getElementById('notes-tag-filter').value;
+  const grid=document.getElementById('notes-grid'),empty=document.getElementById('notes-empty');
+  let filtered=notes.filter(n=>{
+    const matchQ=!q||n.title.toLowerCase().includes(q)||n.body.toLowerCase().includes(q);
+    const matchT=!tf||n.tag===tf;return matchQ&&matchT;
+  });
+  if(filtered.length===0){grid.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  const tagL={lecture:'📚 Lecture',journal:'📓 Journal',idea:'💡 Idea',summary:'📋 Summary',todo:'✅ To-do'};
+  grid.innerHTML=filtered.map(n=>`<div class="note-card" onclick="openNote(${n.id})" title="Click to edit">
+    <button class="icon-btn del note-card-del" onclick="event.stopPropagation();deleteNote(${n.id})">${svgTrash}</button>
+    <div class="note-card-header"><div class="note-card-title">${n.title}</div><div class="note-card-date">${n.date}</div></div>
+    <div class="note-card-body">${(n.body||'').replace(/</g,'&lt;')||'<span style="color:var(--text-faint);font-style:italic;">Empty note</span>'}</div>
+    ${n.tag?`<span class="note-card-tag">${tagL[n.tag]||n.tag}</span>`:''}
+  </div>`).join('');
+}
+
+// ── MOOD ──
+let moods=[],moodId=1,selectedMood='';
+function selectMood(btn){document.querySelectorAll('.mood-btn').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');selectedMood=btn.dataset.mood;}
+function logMood(){
+  if(!selectedMood)return;
+  const note=document.getElementById('mood-note').value.trim();
+  const now=new Date();
+  moods.unshift({id:moodId++,mood:selectedMood,note,time:now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}),date:now.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})});
+  document.getElementById('mood-note').value='';
+  document.querySelectorAll('.mood-btn').forEach(b=>b.classList.remove('selected'));selectedMood='';
+  renderMoods();
+}
+function deleteMood(id){moods=moods.filter(m=>m.id!==id);renderMoods();}
+function renderMoods(){
+  const list=document.getElementById('mood-list'),empty=document.getElementById('mood-empty');
+  if(moods.length===0){list.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  list.innerHTML=moods.map(m=>`<div class="mood-entry">
+    <div class="mood-entry-emoji">${m.mood}</div>
+    <div class="mood-entry-text">${m.note||'<span style="color:var(--text-faint);font-style:italic;">No note</span>'}</div>
+    <div class="mood-entry-date">${m.date} · ${m.time}</div>
+    <button class="icon-btn del" onclick="deleteMood(${m.id})">${svgTrash}</button>
+  </div>`).join('');
+}
+
+// ── INIT ──
+renderTasks();renderGrades();renderTimetable();renderHabits();renderChecklist();renderNotes();renderMoods();
+</script>
+</body>
+</html>
